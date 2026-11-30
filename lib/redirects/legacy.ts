@@ -1,4 +1,4 @@
-import {defaultLocale} from '../i18n/locales'
+import {defaultLocale, locales} from '../i18n/locales'
 
 /**
  * Legacy Turkish URL → new locale-prefixed English-segment routes.
@@ -54,7 +54,6 @@ export const legacyProductSlugMap: Record<string, string> = {
   'pas-sokucu-sprey': 'rust-remover-spray',
   'motor-temizleme-spreyi': 'engine-cleaner-spray',
   'sivi-gres-zincir-yaglayici': 'chain-lubricant-spray',
-  'kontak-temizleme-spreyi': 'contact-cleaner-spray',
   'lastik-parlatici-sprey': 'tire-shine-spray',
   'torpido-parlatici-sprey': 'dashboard-polish-spray',
   'kalip-ayirici-sprey': 'mold-release-spray',
@@ -70,6 +69,14 @@ export const legacyProductSlugMap: Record<string, string> = {
   'mdf-kit-aktivator': 'mdf-kit-activator',
   'derz-dolgusu': 'grout-filler',
 }
+
+/**
+ * Products that were taken off the site. Their old and current URLs redirect to the
+ * product list instead of showing a 404. `legacy` is the old Turkish slug (if any).
+ */
+export const removedProducts: Array<{slug: string; legacy?: string}> = [
+  {slug: 'contact-cleaner-spray', legacy: 'kontak-temizleme-spreyi'},
+]
 
 /** Old Turkish blog slugs → English-character document slugs. */
 export const legacyBlogSlugMap: Record<string, string> = {
@@ -104,5 +111,19 @@ export function getLegacyRedirects(): Array<{
     permanent: true,
   }))
 
-  return [...pageRedirects, ...productRedirects, ...blogRedirects]
+  const removedProductRedirects = removedProducts.flatMap(({slug, legacy}) => [
+    {
+      source: `/:locale(${locales.join('|')})/products/${slug}`,
+      destination: '/:locale/products',
+      permanent: true,
+    },
+    ...(legacy
+      ? [
+          {source: `/urunler/detay/${legacy}`, destination: `/${defaultLocale}/products`, permanent: true},
+          {source: `/urunler/${legacy}`, destination: `/${defaultLocale}/products`, permanent: true},
+        ]
+      : []),
+  ])
+
+  return [...pageRedirects, ...productRedirects, ...removedProductRedirects, ...blogRedirects]
 }
